@@ -531,22 +531,7 @@ for (subset in feature_subsets) {
 }
 
 # Cluster Profiling
-profile_clusters <- function(data, cluster_var) {
-  summary <- data %>%
-    group_by(!!sym(cluster_var)) %>%
-    summarise(
-      Avg_Age = mean(Age, na.rm=TRUE),
-      SD_Age = sd(Age, na.rm=TRUE),
-      Avg_Income = mean(Annual.Income..k.., na.rm=TRUE),
-      SD_Income = sd(Annual.Income..k.., na.rm=TRUE),
-      Avg_Spending = mean(Spending.Score..1.100., na.rm=TRUE),
-      SD_Spending = sd(Spending.Score..1.100., na.rm=TRUE),
-      Avg_Income_to_Age = mean(Income_to_Age, na.rm=TRUE),
-      Avg_Spending_to_Income = mean(Spending_to_Income, na.rm=TRUE),
-      Count = n()
-    )
-  return(summary)
-}
+source("segments.R")
 
 cluster_methods <- c("Cluster_Kmeans", "Cluster_Hclust", "Cluster_DBSCAN", 
                      "Cluster_GMM", "Cluster_Fuzzy", "Cluster_Spectral", "Cluster_Kmedoids", "Cluster_AP")
@@ -724,46 +709,7 @@ for (noise in noise_levels) {
 }
 
 # Shiny Dashboard
-ui <- fluidPage(
-  titlePanel("Mall Customer Segmentation Dashboard"),
-  sidebarLayout(
-    sidebarPanel(
-      selectInput("cluster_method", "Select Clustering Method:", choices=cluster_methods),
-      selectInput("group_var", "Select Subgroup Variable:", choices=c("None", "Gender", "Age_Group")),
-      selectInput("group_value", "Select Subgroup Value:", choices="All")
-    ),
-    mainPanel(
-      plotlyOutput("pca_plot"),
-      DTOutput("cluster_summary")
-    )
-  )
-)
-
-server <- function(input, output, session) {
-  observe({
-    if (input$group_var != "None") {
-      updateSelectInput(session, "group_value", 
-                        choices=c("All", levels(customer_data[[input$group_var]])))
-    }
-  })
-  
-  output$pca_plot <- renderPlotly({
-    if (input$group_var == "None" || input$group_value == "All") {
-      data <- pca_data
-    } else {
-      data <- pca_data[customer_data[[input$group_var]] == input$group_value,]
-    }
-    plot_ly(data, x=~PC1, y=~PC2, color=~get(input$cluster_method), type="scatter", mode="markers") %>%
-      layout(title=paste(input$cluster_method, "Clustering (PCA)"), 
-             xaxis=list(title="PC1"), yaxis=list(title="PC2"))
-  })
-  
-  output$cluster_summary <- renderDT({
-    profile_clusters(customer_data, input$cluster_method)
-  })
-}
-
-shinyApp(ui, server)
+segment_app(customer_data, pca_data, cluster_methods)
 
 # Save Results
 write.csv(customer_data, "final_customer_data_with_clusters.csv", row.names=FALSE)

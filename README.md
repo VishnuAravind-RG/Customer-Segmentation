@@ -132,3 +132,20 @@ Render the RMarkdown report with:
 
 ```r
 rmarkdown::render("customer_segmentation_report.Rmd", output_file = "customer_segmentation_report.pdf")
+```
+
+## Reproduce the filtered dashboard
+
+Use R 4.2+ from the repository root. The small example bypasses the full analysis, report generation and CSV inputs.
+
+```sh
+Rscript -e 'install.packages(c("dplyr","shiny","plotly","DT"), repos="https://cloud.r-project.org")'
+Rscript test_segments.R
+Rscript test_segments.R --app
+```
+
+The first check needs only dplyr and its dependencies. Expected final line is `Group A: 2 of 4 customers, mean spending score 50`. The four synthetic rows use fixed example coordinates and cluster labels. They demonstrate filtering without fitting a model.
+
+In the app choose **Gender → A**. Expect two points, one summary row with Count 2 and Avg_Spending 50, and the same row in the downloaded CSV. Changing the grouping resets the selection to All, including missing group values. A specific selection excludes missing values. Summary statistics describe the selected members of the existing clusters. Filtering does not refit PCA or clustering.
+
+The full script uses the same dashboard module and also requires the analysis libraries declared at its top. Keep customer and PCA rows in matching order with matching row names. The report command above requires a separate R Markdown template.
